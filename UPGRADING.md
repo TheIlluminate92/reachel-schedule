@@ -9,7 +9,7 @@ copying its old cookie cannot restore access. No new volume or setting is needed
 Do not roll back to a version without this fix if session revocation is required.
 
 GitHub Actions builds the complete app, runs its offline tests, checks all six
-served public assets, and publishes this image on successful pushes to main:
+served public assets, and publishes this image after qualifying pushes to main:
 
 ```text
 ghcr.io/theilluminate92/reachel-schedule:latest
@@ -17,6 +17,21 @@ ghcr.io/theilluminate92/reachel-schedule:latest
 
 Each build also publishes `sha-<full commit>` for rollback. A failed build never
 moves latest. The package is private by default; repository visibility is unchanged.
+
+## Which changes publish an image
+
+Pushes to main that change only `CHANGELOG.md`, `CHECKLIST.md`, `README.md`, or
+`UPGRADING.md` skip the image publisher. Any other changed file still triggers
+the publisher, including mixed changes, the Dockerfile, the publisher workflow,
+and the two license files copied into the image. The separate required
+[pull-request test](.github/workflows/test-pr.yml) runs for guide-only pull
+requests too. [Manual publication](.github/workflows/publish-image.yml) remains
+available.
+
+If GitHub misses a qualifying change in a large push, verify its full diff and
+manually dispatch the publisher for the approved main revision. Confirm that
+the existing build and smoke checks pass and record the exact revision tag and
+image digest. Publishing does not update installed containers.
 
 ## One-time migration
 

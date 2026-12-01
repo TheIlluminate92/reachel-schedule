@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Skip guide-only image publication
+
+- Skip automatic image builds and publication when a main push changes only
+  the four guide files listed in the [upgrade guide](UPGRADING.md#which-changes-publish-an-image).
+  Keep required PR checks and manual image publication available. No app code
+  or Docker installation changes in this release.
+
 ## 2026-11-27 — Guide consolidation
 
 - Add a [provider-free exercise](README.md#learn-with-synthetic-data) and

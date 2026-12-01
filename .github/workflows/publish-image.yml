@@ -3,6 +3,11 @@ name: Publish app image
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - CHANGELOG.md
+      - CHECKLIST.md
+      - README.md
+      - UPGRADING.md
   workflow_dispatch:
 
 permissions:
