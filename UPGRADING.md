@@ -9,7 +9,7 @@ copying its old cookie cannot restore access. No new volume or setting is needed
 Do not roll back to a version without this fix if session revocation is required.
 
 GitHub Actions builds the complete app, runs its offline tests, checks all six
-served public assets, and publishes this image on successful pushes to main:
+served public assets, and publishes this image after qualifying pushes to main:
 
 ```text
 ghcr.io/theilluminate92/reachel-schedule:latest
@@ -18,61 +18,20 @@ ghcr.io/theilluminate92/reachel-schedule:latest
 Each build also publishes `sha-<full commit>` for rollback. A failed build never
 moves latest. The package is private by default; repository visibility is unchanged.
 
-## Proposed publisher path filter
+## Which changes publish an image
 
-Tracks [#13](https://github.com/TheIlluminate92/reachel-schedule/issues/13).
-This is preparation for a later workflow PR. The image publisher still runs
-on every push to `main`. Merge this plan only with the separately approved
-workflow change, since merging the plan alone would trigger another image
-publication.
+Pushes to main that change only `CHANGELOG.md`, `CHECKLIST.md`, `README.md`, or
+`UPGRADING.md` skip the image publisher. Any other changed file still triggers
+the publisher, including mixed changes, the Dockerfile, the publisher workflow,
+and the two license files copied into the image. The separate required
+[pull-request test](.github/workflows/test-pr.yml) runs for guide-only pull
+requests too. [Manual publication](.github/workflows/publish-image.yml) remains
+available.
 
-### Evidence and proposed rule
-
-[Publish run 46080473083](https://github.com/TheIlluminate92/reachel-schedule/actions/runs/46080473083)
-built and published revision `9a01652`. Its cumulative diff from `e0f6bf9`
-contains only `CHANGELOG.md`, `CHECKLIST.md`, `README.md`, and
-`UPGRADING.md`. The application source and Dockerfile copy inputs were
-identical. The checkout comparison and CI run establish build churn. No new
-installation or calendar verification is part of this prep.
-
-Update the `push` event for `main` in
-[`publish-image.yml`](.github/workflows/publish-image.yml). Use an explicit
-`paths-ignore` list for those four exact repository-root files. A push
-containing any other path still runs the publisher. This preserves builds
-for new files by default, as well as the existing treatment of tests and
-installation inputs. Keep `workflow_dispatch` and the required
-[`test` pull-request check](.github/workflows/test-pr.yml) unchanged.
-
-| Change set | Expected publisher behavior on main |
-| --- | --- |
-| One or more of the four named guide files only | Skip automatic build and package publication. |
-| `core.mjs`, `services.mjs`, `server.mjs`, `package.json`, or anything under `public/` | Build, run offline tests and smoke checks, then publish. |
-| `Dockerfile`, `.dockerignore`, `LICENSE`, or `LICENSING.md` | Build and publish. The license files are copied into the image. |
-| Publisher workflow, test inputs, or a new unknown path | Build and publish. |
-| A named guide plus any input outside the skip list | Build and publish. |
-| Explicit `workflow_dispatch` | Retain the existing manual build, test and publish behavior. |
-
-### Acceptance and rollback
-
-- Review the diff of the later workflow PR against the path table above.
-  Exercise the rule offline with the documented GitHub Actions semantics.
-  Check a docs-only push, mixed inputs, a copied license, and a new path.
-  Confirm that the separate PR workflow still reports required `test`,
-  including on a docs-only PR. Do not apply a path filter to that check.
-- GitHub limits the files evaluated for path filters. If a large push omits
-  an expected publisher run, review its full change set and use the existing
-  manual dispatch on the approved `main` revision. See
-  [GitHub Actions path filter behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#git-diff-comparisons).
-- The later merge changes the publisher workflow itself, so expect one normal
-  release run. Treat that run as part of the separate implementation approval.
-  Verify the exact SHA tag, digest and resulting `latest` only after all
-  existing tests and smoke checks pass. A later docs-only push should leave
-  both image references alone. No live update follows from either result.
-- If a qualifying commit is missed, retain the previous known image digest,
-  use the existing manual dispatch for the approved revision, and correct or
-  revert the filter through the protected-branch workflow. A workflow revert
-  may also trigger publication. Host installation, login and calendar checks
-  remain with their separate owners and approval.
+If GitHub misses a qualifying change in a large push, verify its full diff and
+manually dispatch the publisher for the approved main revision. Confirm that
+the existing build and smoke checks pass and record the exact revision tag and
+image digest. Publishing does not update installed containers.
 
 ## One-time migration
 
